@@ -1,37 +1,56 @@
-use std::collections::HashMap;
 use std::cmp::Reverse;
 
 const INPUT: &str = include_str!("../inputs/day01.txt");
 
-fn parse(input: &str) -> Vec<i64> {
-    input
-        .lines()
-        .map(|line| line.trim().parse().unwrap())
+/// Every number in the input is below this, so a number can be used
+/// directly as an index into an array of counts.
+const MAX_NUMBER: usize = 1000;
+
+/// Returns `(number, how often it occurs)` for every number in the input.
+fn counts(input: &str) -> Vec<(i64, u32)> {
+    let mut counts = [0u32; MAX_NUMBER];
+
+    // Build each number digit by digit straight from the bytes, which is
+    // much cheaper than `lines()` + `parse()`.
+    let mut n = 0;
+    let mut in_number = false;
+    for &b in input.as_bytes() {
+        if b.is_ascii_digit() {
+            n = n * 10 + (b - b'0') as usize;
+            in_number = true;
+        } else if in_number {
+            counts[n] += 1;
+            n = 0;
+            in_number = false;
+        }
+    }
+    // The last line may not end with a newline.
+    if in_number {
+        counts[n] += 1;
+    }
+
+    counts
+        .iter()
+        .enumerate()
+        .filter(|&(_, &count)| count > 0)
+        .map(|(n, &count)| (n as i64, count))
         .collect()
 }
 
-fn part1(input:&str) -> i64 {
-    let mut count_map  : HashMap<i64, i64> = HashMap::new();
-    let numbers = parse(input);
-    for &n in &numbers {
-        *count_map.entry(n).or_insert(0) += 1;
-    }
-    let mut pairs: Vec<(i64, i64)> = count_map.into_iter().collect();
-    pairs.sort_by_key(|&(_, c)| Reverse(c));
+fn part1(input: &str) -> i64 {
+    let mut pairs = counts(input);
+    // Moves the three most common numbers to the front without sorting the rest.
+    pairs.select_nth_unstable_by_key(2, |&(_, count)| Reverse(count));
 
-    pairs.iter().take(3).map(|&(n,_)| n).product()
+    pairs[..3].iter().map(|&(n, _)| n).product()
 }
 
-fn part2(input:&str) -> i64 {
-    let mut count_map  : HashMap<i64, i64> = HashMap::new();
-    let numbers = parse(input);
-    for &n in &numbers {
-        *count_map.entry(n).or_insert(0) += 1;
-    }
-    let mut pairs: Vec<(i64, i64)> = count_map.into_iter().collect();
-    pairs.sort_by_key(|&(_, c)| c);
+fn part2(input: &str) -> i64 {
+    let mut pairs = counts(input);
+    // Moves the three least common numbers to the front without sorting the rest.
+    pairs.select_nth_unstable_by_key(2, |&(_, count)| count);
 
-    pairs.iter().take(3).map(|&(n,_)| n).product()
+    pairs[..3].iter().map(|&(n, _)| n).product()
 }
 
 fn main(){
