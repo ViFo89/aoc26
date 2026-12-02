@@ -35,8 +35,8 @@ fn part2(input:&str) -> i64 {
 }
 
 fn main(){
-    println!("Part 1: {}", part1(INPUT));
-    println!("Part 2: {}", part2(INPUT));
+    aoc26::run("Part 1", INPUT, part1);
+    aoc26::run("Part 2", INPUT, part2);
 }
 
 #[cfg(test)]
